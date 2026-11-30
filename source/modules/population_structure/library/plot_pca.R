@@ -2,14 +2,20 @@
 
 library(tidyverse)
 
+# Argument order is set by PLOT_PLINK_PCA in process/plot.nf
 args <- commandArgs(trailing = TRUE)
+eigenval_path <- args[1]
+eigenvec_path <- args[2]
+sample_metadata_path <- args[3]
+population_metadata_path <- args[4]
+species_metadata_path <- args[5]
 
-eigenvalues <- scan(args[1], quiet = TRUE)
+eigenvalues <- scan(eigenval_path, quiet = TRUE)
 variance_explained <- eigenvalues / sum(eigenvalues)
 variance_explained <- signif(variance_explained, digits = 3)
 variance_percent <- variance_explained * 100
 
-eigenvectors <- read.table(args[2], header = FALSE)
+eigenvectors <- read.table(eigenvec_path, header = FALSE)
 eigenvectors_id_index  <- 1
 n_pc <- ncol(eigenvectors[-eigenvectors_id_index])
 pc_indices <- seq(from = eigenvectors_id_index, to = n_pc) + 1
@@ -18,7 +24,7 @@ names(eigenvectors)[eigenvectors_id_index] <- "ID"
 names(eigenvectors)[pc_indices] <- pc_names
 
 sample_metadata <- read.table(
-  args[3],
+  sample_metadata_path,
   sep = ",",
   header = FALSE,
   col.names = c("ID", "Species", "Population", "Sex")
@@ -40,8 +46,8 @@ group_palette <- function(group_metadata) {
   setNames(group_metadata$COLOUR, group_metadata$GROUP)
 }
 
-population_metadata <- read_group_metadata(args[4])
-species_metadata <- read_group_metadata(args[5])
+population_metadata <- read_group_metadata(population_metadata_path)
+species_metadata <- read_group_metadata(species_metadata_path)
 population_palette <- group_palette(population_metadata)
 species_palette <- group_palette(species_metadata)
 

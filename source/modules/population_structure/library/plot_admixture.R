@@ -2,12 +2,18 @@ library(tidyverse)
 library(patchwork)
 library(ggdendro)
 
+# Argument order is set by PLOT_ADMIXTURE in process/plot.nf
 args <- commandArgs(trailing = TRUE)
+admixture_clusts_path <- args[1]
+k_min_error_string <- args[2]
+sample_metadata_path <- args[3]
+population_metadata_path <- args[4]
+species_metadata_path <- args[5]
 
-k_min_error <- as.integer(args[2])
+k_min_error <- as.integer(k_min_error_string)
 
 sample_metadata <- read.table(
-  args[3],
+  sample_metadata_path,
   sep = ",",
   header = FALSE,
   col.names = c("ID", "Species", "Population", "Sex")
@@ -32,10 +38,10 @@ group_palette <- function(group_metadata) {
 # Metadata annotation is only informative if the data has > 1 levels
 is_informative <- function(x) n_distinct(x, na.rm = TRUE) > 1
 
-population_palette <- group_palette(read_group_metadata(args[4]))
-species_palette <- group_palette(read_group_metadata(args[5]))
+population_palette <- group_palette(read_group_metadata(population_metadata_path))
+species_palette <- group_palette(read_group_metadata(species_metadata_path))
 
-admixture <- data.table::fread(args[1], fill = Inf) |>
+admixture <- data.table::fread(admixture_clusts_path, fill = Inf) |>
   as_tibble() |>
   rename(K = V1, ID = V2)
 
