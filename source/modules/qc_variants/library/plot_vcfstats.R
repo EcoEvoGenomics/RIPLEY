@@ -1,16 +1,25 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_VCFTOOLS_VCF_STATS in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-name <- tools::file_path_sans_ext(basename(args[1]))
 frq_path <- args[1]
-idepth <- read.table(args[2], header = TRUE)
-imiss <- read.table(args[3], header = TRUE)
-ldepth <- read.table(args[4], header = TRUE)
-lqual <- read.table(args[5], header = TRUE)
-lmiss <- read.table(args[6], header = TRUE)
-het <- read.table(args[7], header = TRUE)
-hwe <- read.table(args[8], header = TRUE)
+idepth_path <- args[2]
+imiss_path <- args[3]
+ldepth_mean_path <- args[4]
+lqual_path <- args[5]
+lmiss_path <- args[6]
+het_path <- args[7]
+hwe_path <- args[8]
+
+name <- tools::file_path_sans_ext(basename(frq_path))
+idepth <- read.table(idepth_path, header = TRUE)
+imiss <- read.table(imiss_path, header = TRUE)
+ldepth <- read.table(ldepth_mean_path, header = TRUE)
+lqual <- read.table(lqual_path, header = TRUE)
+lmiss <- read.table(lmiss_path, header = TRUE)
+het <- read.table(het_path, header = TRUE)
+hwe <- read.table(hwe_path, header = TRUE)
 
 # Count greatest allele number to format frq table for MAF
 frq_header_index <- 1
