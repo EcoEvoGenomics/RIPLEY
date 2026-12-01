@@ -130,7 +130,7 @@ Kinship, pairwise FST, PCA and ADMIXTURE. PCA and ADMIXTURE run on an LD-pruned 
 | `aim_variance_threshold` | Minimum between-population allele frequency variance for a variant to count as ancestry-informative. Range: (0, 0.5). | `0.2` |
 
 ### Module: selection_scan
-Windowed scans for selection: population genetic statistics (pixy), iHS and XP-EHH (rehh), and a decorrelated composite (DCMS) across all of them.
+Windowed scans for selection: population genetic statistics (pixy), iHS and XP-EHH (rehh), a decorrelated composite (DCMS) across all of them, and a fine-resolution rescan of the regions the composite ranks highest.
 
 | Option | Description | Example |
 |--------|-------------|---------|
@@ -141,12 +141,17 @@ Windowed scans for selection: population genetic statistics (pixy), iHS and XP-E
 | `scan_window_size` | Scan window size in base pairs. | `100000` |
 | `scan_step_size` | Scan step size in base pairs. Must divide `scan_window_size` exactly; set it equal to `scan_window_size` for non-overlapping windows. | `10000` |
 | `scan_min_sites` | Minimum number of sites for a window to be reported. | `100` |
+| `candidate_top_percent` | Percentage of scan windows, by DCMS score, to carry forward as candidates. Range: (0, 100]. | `1` |
+| `candidate_window_size` | Window size in base pairs for the rescan inside candidate regions. Must be smaller than `scan_window_size`. | `1000` |
+| `candidate_step_size` | Step size in base pairs for the rescan. Must divide `candidate_window_size` exactly. | `1000` |
 
 #### Notes
 
 `vcf` must be **unphased**: RIPLEY phases it with SHAPEIT5 in chunks of `phase_window_size`. No recombination map is used - the phasing is statistical and assumes a recombination rate of 1cM/Mb. `vcf` must also be an **all-sites** VCF with invariant sites. Without invariant sites, π and d_xy estimates are biased upwards. The `scan_min_sites` parameter applies to iHS and EHH scans only. The module compares populations pairwise and requires at least two focal populations to run all statistics.
 
 The separate scans are composited into a **DCMS** score (de-correlated composite of multiple signals, [Ma *et al.* 2015](https://doi.org/10.1038/hdy.2015.42)) per pairwise comparison of populations. Each statistic is converted to a right-tailed *p*-value by fractional rank. Ranks are calculated in the direction selection is expected to move each statistic: π and θ_W downwards, F_ST, d_xy, iHS and XP-EHH upwards, and Tajima's *D* on its absolute value. Windows are composited only where every statistic reports a value.
+
+The top `candidate_top_percent` of windows by DCMS score are taken as **candidate regions**, with adjacent and overlapping windows merged into one region. Every statistic is then rerun inside those regions at `candidate_window_size` resolution. DCMS itself is not recomputed.
 
 ## Third-party software
 Thank you for using RIPLEY. We kindly encourage you to cite the third-party software relevant to your use:
