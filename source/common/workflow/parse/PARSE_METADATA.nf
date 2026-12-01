@@ -29,20 +29,20 @@ workflow PARSE_METADATA {
     check_cram
 
     main:
-    sample_metadata = Channel.fromPath(sample_metadata_path, checkIfExists: true)
-    population_metadata = Channel.fromPath(population_metadata_path, checkIfExists: true)
-    species_metadata = Channel.fromPath(species_metadata_path, checkIfExists: true)
+    sample_metadata = channel.fromPath(sample_metadata_path, checkIfExists: true)
+    population_metadata = channel.fromPath(population_metadata_path, checkIfExists: true)
+    species_metadata = channel.fromPath(species_metadata_path, checkIfExists: true)
 
     samples_in_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     populations_in_metadata = population_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     species_in_metadata = species_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     unique_samples_in_sample_metadata = samples_in_metadata
@@ -51,28 +51,28 @@ workflow PARSE_METADATA {
         .distinct()
     
     unique_populations_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[2] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     unique_species_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[1] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     unique_sexes_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[3] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 4) {
                 error("Metadata file ${sample_metadata_path} must have exactly four columns: id, species, population, and sex.")
@@ -88,7 +88,7 @@ workflow PARSE_METADATA {
         }
 
     population_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 2) {
                 error("Metadata file ${population_metadata_path} must have exactly two columns: population and colour.")
@@ -101,7 +101,7 @@ workflow PARSE_METADATA {
         }
 
     species_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 2) {
                 error("Metadata file ${species_metadata_path} must have exactly two columns: species and colour.")
@@ -206,12 +206,12 @@ workflow PARSE_METADATA {
             }
             .first()
     } else {
-        samples_verified = Channel.value(true)
+        samples_verified = channel.value(true)
     }
 
     // All populations are focal unless specified
     focal_populations = (focal_population_input != null)
-        ? Channel.from(focal_population_input)
+        ? channel.from(focal_population_input)
         : unique_populations_in_sample_metadata
     
     // All focal populations must have members in sample_metadata
@@ -226,7 +226,6 @@ workflow PARSE_METADATA {
         }
 
     // Census lists for population specification in downstream software
-    sample_census = samples_in_metadata.collectFile( name: "samples.list", newLine: true, sort: true )
     focal_populations_censuses = METADATA_LIST_POPULATION_MEMBERS(
         gatedBy(focal_populations, samples_verified),
         gatedBy(sample_metadata, samples_verified)
@@ -234,7 +233,7 @@ workflow PARSE_METADATA {
 
     // Populations maps [id, pop] for file matching in workflows
     sample_population_map = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { entry -> tuple(entry[0], entry[2]) }
     focal_population_map = sample_population_map
         .combine(focal_populations.toList().toList())
@@ -245,8 +244,6 @@ workflow PARSE_METADATA {
     sample_metadata = gatedBy(sample_metadata, samples_verified)
     population_metadata = gatedBy(population_metadata, samples_verified)
     species_metadata = gatedBy(species_metadata, samples_verified)
-    sample_census = gatedBy(sample_census, samples_verified)
-    sample_population_map = gatedBy(sample_population_map, samples_verified)
     focal_populations = gatedBy(focal_populations, samples_verified)
     focal_populations_censuses = focal_populations_censuses
     focal_population_map = gatedBy(focal_population_map, samples_verified)

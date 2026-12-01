@@ -1,12 +1,17 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_VCFTOOLS_SNP_DENSITY in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-chroms <- strsplit(args[2], ",")[[1]]
-data <- read.table(args[1], header = TRUE) |> filter(CHROM %in% chroms)
+snpden_path <- args[1]
+chrom_string <- args[2]
+chrom_label_path <- args[3]
+
+chroms <- strsplit(chrom_string, ",")[[1]]
+data <- read.table(snpden_path, header = TRUE) |> filter(CHROM %in% chroms)
 chroms <- chroms[chroms %in% data$CHROM] # If expected chroms are not in data
-name <- basename(args[1])
-chrom_labels <- read.table(args[3], sep = ",") |> filter(V1 %in% chroms)
+name <- basename(snpden_path)
+chrom_labels <- read.table(chrom_label_path, sep = ",") |> filter(V1 %in% chroms)
 
 renamed_chroms <- chrom_labels$V1
 names(renamed_chroms) <- chrom_labels$V2

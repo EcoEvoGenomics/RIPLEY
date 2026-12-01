@@ -1,4 +1,5 @@
-include { BCFTOOLS_INDEX; BCFTOOLS_INDEX as BCFTOOLS_INDEX_INPUT; BCFTOOLS_PICK_CHROM; BCFTOOLS_COUNT_RECORDS; BCFTOOLS_EXCLUDE_BED } from "../../process/bcftools.nf"
+include { BCFTOOLS_INDEX; BCFTOOLS_INDEX as BCFTOOLS_INDEX_INPUT; BCFTOOLS_COUNT_RECORDS; BCFTOOLS_EXCLUDE_BED } from "../../process/bcftools.nf"
+include { SPLIT_VCF_BY_CHROM } from "../utils/SPLIT_VCF_BY_CHROM.nf"
 include { alphanumericIssue; keyFor } from "../../library/filekeys.nf"
 
 workflow PARSE_VCF {
@@ -23,12 +24,12 @@ workflow PARSE_VCF {
 
     // Directory input expects one vcf per chromosome (chr1.vcf.gz, ... chrN.vcf.gz)
     if (input_is_dir) {
-        vcf_found = Channel.fromPath("${vcf_path}/**.vcf.gz").ifEmpty { error("Path ${vcf_path} contains no vcf.gz files.") }
+        vcf_found = channel.fromPath("${vcf_path}/**.vcf.gz").ifEmpty { error("Path ${vcf_path} contains no vcf.gz files.") }
     }
 
     // Solo input is split to match the expected directory shape
     if (input_is_solo) {
-        vcf_found = BCFTOOLS_PICK_CHROM(BCFTOOLS_INDEX_INPUT(vcf_path), chrom_names)
+        vcf_found = SPLIT_VCF_BY_CHROM(BCFTOOLS_INDEX_INPUT(vcf_path), chrom_names).split_vcfs
     }
 
     // The whole name minus its extension is the chromosome key: downstream tokenising requires strict alphanumeric names
@@ -49,7 +50,7 @@ workflow PARSE_VCF {
         .map { i -> i[0] }
 
     // Index before exclusion to check bedfile against contigs from csi rather than from vcf
-    def exclude_bed = exclude_coords ? Channel.value(file(exclude_coords, checkIfExists: true)) : null
+    def exclude_bed = exclude_coords ? channel.value(file(exclude_coords, checkIfExists: true)) : null
     vcf_indexed = BCFTOOLS_INDEX(vcf_retained)
     if (exclude_bed == null) {
         vcf_indexed_out = vcf_indexed

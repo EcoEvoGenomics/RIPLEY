@@ -1,11 +1,16 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_HIHET in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-hihet <- read.table(args[1], header = TRUE)
-k <- sub("^k", "", tools::file_path_sans_ext(basename(args[1])))
+hihet_path <- args[1]
+sample_metadata_path <- args[2]
+population_metadata_path <- args[3]
+
+hihet <- read.table(hihet_path, header = TRUE)
+k <- sub("^k", "", tools::file_path_sans_ext(basename(hihet_path)))
 sample_metadata <- read.table(
-  args[2],
+  sample_metadata_path,
   sep = ",",
   header = FALSE,
   col.names = c("ID", "Species", "Population", "Sex")
@@ -27,7 +32,7 @@ group_palette <- function(group_metadata) {
   setNames(group_metadata$COLOUR, group_metadata$GROUP)
 }
 
-population_palette <- group_palette(read_group_metadata(args[3]))
+population_palette <- group_palette(read_group_metadata(population_metadata_path))
 
 plot_data <- hihet |>
   left_join(sample_metadata, by = "ID") |>

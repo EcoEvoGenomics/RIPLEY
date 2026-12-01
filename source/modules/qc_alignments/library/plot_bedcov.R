@@ -1,9 +1,15 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_SAMTOOLS_BEDCOV in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-name <- basename(args[1])
-chroms <- strsplit(args[2], ",")[[1]]
+bedcov_path <- args[1]
+chrom_string <- args[2]
+chrom_label_path <- args[3]
+bedcov_reference_path <- args[4]
+
+name <- basename(bedcov_path)
+chroms <- strsplit(chrom_string, ",")[[1]]
 
 read_bedcov <- function(path) {
   read.table(
@@ -16,10 +22,10 @@ read_bedcov <- function(path) {
     summarise(MEAN_READ_BASE_COUNT = mean(TOTAL_READ_BASE_COUNT))
 }
 
-data <- read_bedcov(args[1])
-scale_reference_data <- read_bedcov(args[4])
+data <- read_bedcov(bedcov_path)
+scale_reference_data <- read_bedcov(bedcov_reference_path)
 chroms <- chroms[chroms %in% data$CHROM] # If expected chroms are not in data
-chrom_labels <- read.table(args[3], sep = ",") |> filter(V1 %in% chroms)
+chrom_labels <- read.table(chrom_label_path, sep = ",") |> filter(V1 %in% chroms)
 renamed_chroms <- chrom_labels$V1
 names(renamed_chroms) <- chrom_labels$V2
 

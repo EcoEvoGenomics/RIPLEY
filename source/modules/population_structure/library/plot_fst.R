@@ -1,8 +1,11 @@
 library(tidyverse)
 
+# Argument order is set by PLOT_VCFTOOLS_PAIRWISE_MEAN_FST in process/plot.nf
 args <- commandArgs(trailing = TRUE)
+means_path <- args[1]
+
 fst <- read.table(
-  args[1], header = FALSE,
+  means_path, header = FALSE,
   col.names = c("POP_A", "POP_B", "FST")
 )
 

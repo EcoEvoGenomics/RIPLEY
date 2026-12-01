@@ -3,11 +3,17 @@ library(patchwork)
 library(ggdendro)
 library(scico)
 
+# Argument order is set by PLOT_VCFTOOLS_RELATEDNESS in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-name <- basename(args[1])
+relatedness_path <- args[1]
+sample_metadata_path <- args[2]
+population_metadata_path <- args[3]
+species_metadata_path <- args[4]
+
+name <- basename(relatedness_path)
 
 sample_metadata <- read.table(
-  args[2],
+  sample_metadata_path,
   sep = ",",
   header = FALSE,
   col.names = c("ID", "Species", "Population", "Sex")
@@ -32,10 +38,10 @@ group_palette <- function(group_metadata) {
 # Metadata annotation is only informative if the data has > 1 levels
 is_informative <- function(x) n_distinct(x, na.rm = TRUE) > 1
 
-population_palette <- group_palette(read_group_metadata(args[3]))
-species_palette <- group_palette(read_group_metadata(args[4]))
+population_palette <- group_palette(read_group_metadata(population_metadata_path))
+species_palette <- group_palette(read_group_metadata(species_metadata_path))
 
-data <- read.table(args[1], header = TRUE) |>
+data <- read.table(relatedness_path, header = TRUE) |>
   select(INDV1, INDV2, RELATEDNESS_PHI) |>
   rename(ID = INDV1, ID2 = INDV2, PHI = RELATEDNESS_PHI) |>
   left_join(sample_metadata)

@@ -2,8 +2,11 @@ library(tidyverse)
 library(patchwork)
 library(tools)
 
+# Argument order is set by PLOT_VCFTOOLS_VCF_STATS_POPWISE in process/plot.nf
 args <- commandArgs(trailing = TRUE)
 statdir <- args[1]
+population_metadata_path <- args[2]
+
 statfiles <- dir(statdir)
 het <- read.table(
   paste0(statdir, "/", statfiles[which(file_ext(statfiles) == "het")]),
@@ -50,7 +53,7 @@ read_group_metadata <- function(path) {
   group_metadata
 }
 
-population_metadata <- read_group_metadata(args[2])
+population_metadata <- read_group_metadata(population_metadata_path)
 
 for (stat in c("het", "hwe", "idepth", "imiss", "ldepth", "lmiss", "lqual")) {
   data <- get(stat)

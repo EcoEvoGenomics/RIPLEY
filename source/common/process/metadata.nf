@@ -9,7 +9,9 @@ process METADATA_LIST_POPULATION_MEMBERS {
 
     script:
     """
-    cat ${metadata} | awk -F, '{if (\$3 == "${population}") print \$1}' > "${population}.list"
+    # Quotes are stripped because PARSE_METADATA accepts quoted CSV fields, and
+    # validation there guarantees every field is otherwise strictly alphanumeric
+    awk -F, '{gsub(/"/, ""); if (\$3 == "${population}") print \$1}' "${metadata}" > "${population}.list"
     if [[ \$(wc -l < "${population}.list") -eq 0 ]]; then
         echo "ERROR: The population ${population} has no members."
         exit 1

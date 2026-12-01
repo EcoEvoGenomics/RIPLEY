@@ -1,11 +1,15 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_SAMTOOLS_CRAM_STATS_POPWISE in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-name <- tools::file_path_sans_ext(basename(args[1]))
+stats_path <- args[1]
+population_metadata_path <- args[2]
+
+name <- tools::file_path_sans_ext(basename(stats_path))
 
 stats <- read.table(
-  args[1],
+  stats_path,
   header = FALSE,
   sep = "\t",
   quote = "",
@@ -28,7 +32,7 @@ read_group_metadata <- function(path) {
   group_metadata
 }
 
-population_metadata <- read_group_metadata(args[2])
+population_metadata <- read_group_metadata(population_metadata_path)
 stats$KEY <- factor(stats$KEY, levels = population_metadata$GROUP)
 
 # SN reports counts, not proportions, so rates are taken against the sample total

@@ -8,9 +8,9 @@ RIPLEY is a collection of reproducible analysis pipelines built for population g
 ## Installation
 ### Prerequesites
 
-*In short: Nextflow 25.04.4 / 25.04.6, Apptainer, Conda, Internet access.*
+*In short: Nextflow 25.10.2, Apptainer, Conda, Internet access.*
 
-The only hard dependency is [Nextflow](https://www.nextflow.io/) version 25.04 (tested with 25.04.4 and 25.04.6). You also need a container engine, like Apptainer or Podman, and for most modules you need Conda. All other software requirements are handled by RIPLEY, which means internet access is the final requirement. In principle most RIPLEY modules *can* run on a laptop, but they were all *designed* to run on a high-performance computing (HPC) cluster with Slurm. Also refer to: [site configuration](#site-configuration).
+The only hard dependency is [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions, *including the 25.04 series RIPLEY originally built on*, are not supported. You also need a container engine, like Apptainer or Podman, and for most modules you need Conda. All other software requirements are handled by RIPLEY, which means internet access is the final requirement. In principle most RIPLEY modules *can* run on a laptop, but they were all *designed* to run on a high-performance computing (HPC) cluster running Linux. Also refer to: [site configuration](#site-configuration).
 
 ### Installing RIPLEY
 There is no installation other than cloning:
@@ -24,13 +24,13 @@ Working files will be stored in this directory, so be mindful of scarce or share
 ### Load dependencies
 This step inherently depends on your environment and [site configuration](#site-configuration). For illustration, you might have to call something alike the following:
 ```sh
-module load singularity
-module load conda
-conda activate Nextflow25.04.6
+module load Singularity
+module load Conda
+module load Nextflow/25.10.2
 ```
 
 ### The RIPLEY launcher
-To launch RIPLEY, you invoke the RIPLEY launcher. Every invocation requires exactly three ordered arguments:
+To launch RIPLEY, you invoke the RIPLEY launcher. A RIPLEY invocation requires exactly three ordered arguments:
 ```sh
 ./RIPLEY <module> <options.yaml> <site.config>
 ```
@@ -38,7 +38,7 @@ To launch RIPLEY, you invoke the RIPLEY launcher. Every invocation requires exac
 - `<options.yaml>` is a `.yaml` file with all mandatory [common](#options-common-to-every-module) and [module-specific](#modules) options, plus any optional ones (see [here](#options-file)).
 - `<site.config>` is a site configuration (see [here](#site-configuration)).
 
-All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Interrupted runs continue where they stopped, but runs can be long and it is wise to launch from a `screen` terminal.
+All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Interrupted runs resume on relaunch. Runs can be long, so launch from a `screen` terminal.
 
 ### Options file
 The options file is a collection of key-value pairs in `.yaml` format:
@@ -106,18 +106,16 @@ Variant quality control: depth, missingness, site quality, allele frequency, Har
 | `qc_snpden_binsize` | Bin size in base pairs for calculation of record density (i.e. SNP density). | `100000` |
 
 ### Module: filter_variants
-Applies `vcftools` filters chromosome-wise and concatenates the result into one whole-genome VCF. Both the per-chromosome files and the concatenated VCF are published. Optionally applies filters within-population rather than at study-wide level.
+Applies `vcftools` filters chromosome-wise and publishes the filtered per-chromosome files. Invariant sites can optionally be filtered separately from variant sites.
 
 | Option | Description | Example |
 |--------|-------------|---------|
 | `vcf` | Path to a single `<alphanumeric>.vcf.gz`, or a directory holding one `<chrom>.vcf.gz` per chromosome. **Not** a glob. | `/data/variants` |
-| `flags` | Path to a `.txt` of [`vcftools` flags](https://vcftools.github.io/man_latest.html#SITE%20FILTERING%20OPTIONS), one per line. The filename minus its extension must be strictly alphanumeric, e.g. `biallelic.txt`. | `/data/filters/biallelic.txt` |
-| `popwise` | If `true`, apply the filters within each [`focal population`](#common-options) rather than across all samples. | `true` |
-
-With `popwise: true`, frequency-dependent flags such as `--maf`, `--hwe` and `--max-missing` become per-population thresholds, the retained sites are the union across populations when merged, and samples outside the [`focal population`](#common-options)s are dropped.
+| `flagsVariants` | Path to a `.txt` of [`vcftools` flags](https://vcftools.github.io/man_latest.html#SITE%20FILTERING%20OPTIONS), one per line. Applied to variant sites. The filename minus its extension must be strictly alphanumeric, e.g. `selection.txt`. The filename minus its extension is used to label the output. | `/data/filters/selection.txt` |
+| `flagsInvariants` | Path to a `.txt` of [`vcftools` flags](https://vcftools.github.io/man_latest.html#SITE%20FILTERING%20OPTIONS), one per line. Applied separately to invariant sites. If provided, input is split into variants and invariant sites for filtering and concatenated after. If not provided, invariant sites are filtered alongside variant sites: this may silently drop them. The filename minus its extension must be strictly alphanumeric, e.g. `selectionInvariants.txt`. | `/data/filters/selectionInvariants.txt` |
 
 ### Module: population_structure
-Kinship, pairwise FST, PCA and ADMIXTURE. PCA and ADMIXTURE run on an LD-pruned variant set. Parental populations identified from ADMIXTURE results used to find ancestry-informative markers (AIMs) among *unpruned* input. Heterozygosity and hybrid index calculated on AIMs.
+Kinship, pairwise FST, PCA and ADMIXTURE. PCA and ADMIXTURE run on an LD-pruned variant set, from which individuals exceeding `prune_mind_threshold` missingness are dropped - they may therefore run on fewer samples than the AIM analysis. Parental populations identified from ADMIXTURE results used to find ancestry-informative markers (AIMs) among *unpruned* input. Heterozygosity and hybrid index calculated on AIMs.
 
 | Option | Description | Example |
 |--------|-------------|---------|
@@ -125,14 +123,39 @@ Kinship, pairwise FST, PCA and ADMIXTURE. PCA and ADMIXTURE run on an LD-pruned 
 | `prune_window_kb` | LD pruning window size in kilobases. | `50` |
 | `prune_step_snps` | LD pruning step in variants. | `10` |
 | `prune_threshold` | LD pruning r² threshold. | `0.1` |
+| `prune_mind_threshold` | Maximum per-individual missing call rate, measured on the LD-pruned variant set. Samples above it are dropped before PCA and ADMIXTURE. Range: (0, 1]. | `0.2` |
 | `admixture_kmin` | Lowest K to run. | `2` |
 | `admixture_kmax` | Highest K to run. | `8` |
 | `aim_parental_threshold` | Minimum ADMIXTURE assignment for a sample to represent a parental population. Range: (0.5, 1.0]. | `0.9` |
 | `aim_variance_threshold` | Minimum between-population allele frequency variance for a variant to count as ancestry-informative. Range: (0, 0.5). | `0.2` |
+
+### Module: selection_scan
+Windowed scans for selection: population genetic statistics (pixy), iHS and XP-EHH (rehh), a decorrelated composite (DCMS) across all of them, and a fine-resolution rescan of the regions the composite ranks highest.
+
+| Option | Description | Example |
+|--------|-------------|---------|
+| `vcf` | Path to a single `<alphanumeric>.vcf.gz`, or a directory holding one `<chrom>.vcf.gz` per chromosome. **Not** a glob. | `/data/variants` |
+| `phase_window_size` | Phasing chunk size in base pairs. | `10000000` |
+| `phase_window_overlap` | Overlap between phasing chunks in base pairs. An overlap is required for ligation. | `1000000` |
+| `pixy_stats` | Statistics for pixy to compute. One or more of `pi`, `dxy`, `fst`, `watterson_theta`, `tajima_d`. | `["pi", "dxy", "fst"]` |
+| `scan_window_size` | Scan window size in base pairs. | `100000` |
+| `scan_step_size` | Scan step size in base pairs. Must divide `scan_window_size` exactly; set it equal to `scan_window_size` for non-overlapping windows. | `10000` |
+| `scan_min_sites` | Minimum number of sites for a window to be reported. | `100` |
+| `candidate_top_percent` | Percentage of scan windows, by DCMS score, to carry forward as candidates. Range: (0, 100]. | `1` |
+| `candidate_window_size` | Window size in base pairs for the rescan inside candidate regions. Must be smaller than `scan_window_size`. | `1000` |
+| `candidate_step_size` | Step size in base pairs for the rescan. Must divide `candidate_window_size` exactly. | `1000` |
+
+#### Notes
+
+`vcf` must be **unphased**: RIPLEY phases it with SHAPEIT5 in chunks of `phase_window_size`. No recombination map is used - the phasing is statistical and assumes a recombination rate of 1cM/Mb. `vcf` must also be an **all-sites** VCF with invariant sites. Without invariant sites, π and d_xy estimates are biased upwards. The `scan_min_sites` parameter applies to iHS and EHH scans only. The module compares populations pairwise and requires at least two focal populations to run all statistics.
+
+The separate scans are composited into a **DCMS** score (de-correlated composite of multiple signals, [Ma *et al.* 2015](https://doi.org/10.1038/hdy.2015.42)) per pairwise comparison of populations. Each statistic is converted to a right-tailed *p*-value by fractional rank. Ranks are calculated in the direction selection is expected to move each statistic: π and θ_W downwards, F_ST, d_xy, iHS and XP-EHH upwards, and Tajima's *D* on its absolute value. Windows are composited only where every statistic reports a value.
+
+The top `candidate_top_percent` of windows by DCMS score are taken as **candidate regions**, with adjacent and overlapping windows merged into one region. Every statistic is then rerun inside those regions at `candidate_window_size` resolution. DCMS itself is not recomputed.
 
 ## Third-party software
 Thank you for using RIPLEY. We kindly encourage you to cite the third-party software relevant to your use:
 - *Work in progress: please see configuration files under each source/\*/nextflow.config*
 
 ______
-RIPLEY v. 0.0.1a | 2026 | Erik Sandertun Røed | https://github.com/EcoEvoGenomics/RIPLEY
+RIPLEY v. 0.0.2a | 2026 | Erik Sandertun Røed | https://github.com/EcoEvoGenomics/RIPLEY

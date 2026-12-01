@@ -1,11 +1,14 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_SAMTOOLS_CRAM_STATS in process/plot.nf
 args <- commandArgs(trailing = TRUE)
-name <- tools::file_path_sans_ext(basename(args[1]))
+stats_path <- args[1]
+
+name <- tools::file_path_sans_ext(basename(stats_path))
 
 stats <- read.table(
-  args[1],
+  stats_path,
   header = FALSE,
   sep = "\t",
   quote = "",
