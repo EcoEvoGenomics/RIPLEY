@@ -1,3 +1,16 @@
+// Paths compare by their full location, whose work directory component is a
+// per-task hash, so pairs of them would be ordered at random. Only the file
+// name is stable. Non-path items keep their natural ordering.
+def pairOrderingKey(entry) {
+    if (entry instanceof Path) {
+        return entry.name
+    }
+    if (entry instanceof Collection) {
+        return entry.collect { item -> pairOrderingKey(item) }
+    }
+    return entry
+}
+
 workflow PAIR_CHANNEL_TO_SELF {
 
     // TAKE --------------------------------------------------------
@@ -5,6 +18,8 @@ workflow PAIR_CHANNEL_TO_SELF {
     // EMIT --------------------------------------------------------
     // pairwise_channel -> [[A, B], [A, C], [B, C]]
     // -------------------------------------------------------------
+    //
+    // Does not work on tuple channels because of flattening
     //
     // Pairwise channel self-comparison without item self-comparison
     // by David Mas-Ponte. See GitHub:
@@ -17,7 +32,7 @@ workflow PAIR_CHANNEL_TO_SELF {
     pairwise_channel = input_channel
         .combine(input_channel)
         .filter { combined -> combined[0] != combined[1] }
-        .map { combined -> combined.sort() }
+        .map { combined -> combined.sort(false) { entry -> pairOrderingKey(entry) } }
         .unique()
 
     emit:
