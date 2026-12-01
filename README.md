@@ -24,8 +24,8 @@ Working files will be stored in this directory, so be mindful of scarce or share
 ### Load dependencies
 This step inherently depends on your environment and [site configuration](#site-configuration). For illustration, you might have to call something alike the following:
 ```sh
-module load singularity
-module load conda
+module load Singularity
+module load Conda
 module load Nextflow/25.10.2
 ```
 
