@@ -4,8 +4,8 @@ include { RUN_VCF_FILTERING } from "./workflow/RUN_VCF_FILTERING.nf"
 include { RUN_VCF_FILTERING_VARIANT_INVARIANT } from "./workflow/RUN_VCF_FILTERING_VARIANT_INVARIANT.nf"
 include { keyFor } from "../../common/library/filekeys.nf"
 
-def separateInvariants() { params.flagsInvariants != null }
-def filtersLabel() { keyFor(file(params.flagsVariants).name, ["txt"]) }
+def separateInvariants() { params.flags_invariants != null }
+def filtersLabel() { keyFor(file(params.flags_variants).name, ["txt"]) }
 def publishPath() { "filter_variants/${filtersLabel()}" }
 
 workflow {
@@ -15,8 +15,8 @@ workflow {
     input = PARSE_VCF(params.vcf, params.ref_exclude_coords, genome.chrom_names)
 
     filtered = separateInvariants()
-        ? RUN_VCF_FILTERING_VARIANT_INVARIANT(input.vcf, params.flagsVariants, params.flagsInvariants)
-        : RUN_VCF_FILTERING(input.vcf, params.flagsVariants)
+        ? RUN_VCF_FILTERING_VARIANT_INVARIANT(input.vcf, params.flags_variants, params.flags_invariants)
+        : RUN_VCF_FILTERING(input.vcf, params.flags_variants)
 
     publish:
     filters = filtered.flags
