@@ -1,23 +1,18 @@
 library(tidyverse)
 library(patchwork)
 
+# Argument order is set by PLOT_DCMS in process/plot.nf
 args <- commandArgs(trailing = TRUE)
 dcms_dir <- args[1L]
+population_metadata_path <- args[2L]
+chrom_label_path <- args[3L]
+plot_common_path <- args[4L]
 
-# Only the first two columns are named, so further columns may be added later
-read_group_metadata <- function(path) {
-    group_metadata <- read.table(
-        path,
-        sep = ",",
-        header = FALSE,
-        comment.char = "" # Avoids hex codes reading in as comments
-    )
-    names(group_metadata)[1L:2L] <- c("GROUP", "COLOUR")
-    return(group_metadata)
-}
+# Sources plot_common.R
+source(plot_common_path)
 
-population_metadata <- read_group_metadata(args[2L])
-chrom_labels <- read.table(args[3L], sep = ",", header = FALSE)
+population_metadata <- read_group_metadata(population_metadata_path)
+chrom_labels <- read.table(chrom_label_path, sep = ",", header = FALSE)
 names(chrom_labels)[1L:2L] <- c("CHROM", "LABEL")
 
 # DCMS is published one file per population pair, each spanning the whole genome
@@ -74,57 +69,10 @@ shared_keys <- c(
 stats <- setdiff(names(dcms), c(shared_keys, "DCMS"))
 stats <- stats[!str_ends(stats, "_P")]
 
-# Presentation is hardcoded so a newly added statistic is labelled deliberately;
-# anything unlisted falls back to its raw column name.
-stat_catalogue <- list(
-    pi = list(title = "Nucleotide diversity", symbol = quote(pi), short = quote(pi)),
-    watterson_theta = list(
-        title = "Watterson's estimator",
-        symbol = quote(theta[W]),
-        short = quote(theta[W])
-    ),
-    tajima_d = list(title = "Tajima's", symbol = quote(D), short = quote(D)),
-    ihs = list(
-        title = "Integrated haplotype score",
-        symbol = quote(max ~ group("|", iHS, "|")),
-        short = quote(iHS)
-    ),
-    dxy = list(title = "Absolute divergence", symbol = quote(d[XY]), short = quote(d[XY])),
-    fst = list(title = "Fixation index", symbol = quote(F[ST]), short = quote(F[ST])),
-    xpehh = list(
-        title = "Extended haplotype homozygosity",
-        symbol = quote(max ~ group("|", xpEHH, "|")),
-        short = quote(xpEHH)
-    )
+# A column missing from the catalogue would be labelled with its raw name among typeset symbols
+stopifnot(
+    "every DCMS column has a catalogue entry" = all(stat_base(stats) %in% names(stat_catalogue))
 )
-
-track_title <- function(text, symbol) {
-    if (is.null(symbol)) {
-        return(bquote(bold(.(text))))
-    }
-    return(bquote(bold(.(text)) ~ italic(.(symbol))))
-}
-
-# calculate_dcms.R suffixes a statistic per population of the pair; the rest are pairwise
-stat_role <- function(column) {
-    role <- rep("PAIR", length(column))
-    role[str_ends(column, "_A")] <- "A"
-    role[str_ends(column, "_B")] <- "B"
-    return(role)
-}
-
-stat_base <- function(column) {
-    return(str_remove(column, "_[AB]$"))
-}
-
-# Rows are too short for a full title, so the conventional symbol stands alone
-short_label <- function(column) {
-    entry <- stat_catalogue[[stat_base(column)]]
-    if (is.null(entry)) {
-        return(bquote(.(column)))
-    }
-    return(bquote(italic(.(entry$short))))
-}
 
 # ---- Panel builders --------------------------------------------------------
 
@@ -135,18 +83,6 @@ figure_height <- function(n_rows) {
     return(1.2 + 1.55 * (1.0 - exp(-0.18 * n_rows)))
 }
 
-# Loose breaks bracket the data, so pinning the limits to them caps every axis identically.
-# They are resolved here rather than by the scale, which would re-derive them from the
-# limits it was given and could widen the set beyond those limits.
-axis_breaks <- function(values, n = 4L) {
-    return(scales::extended_breaks(n = n, only.loose = TRUE)(range(values, na.rm = TRUE)))
-}
-
-# The lighter tone is the track colour blended halfway to white
-shade_pair <- function(colour) {
-    return(c(`FALSE` = colour, `TRUE` = colorRampPalette(c(colour, "white"))(4L)[2L]))
-}
-
 genome_scale <- function(show_axis) {
     return(scale_x_continuous(
         expand = expansion(add = 0L),
@@ -154,20 +90,6 @@ genome_scale <- function(show_axis) {
         breaks = genome$CENTRE,
         labels = if (show_axis) genome$LABEL else NULL
     ))
-}
-
-base_theme <- function() {
-    return(theme_classic(base_size = 6L) +
-        theme(
-            axis.line.x = element_blank(),
-            axis.line.y = element_line(colour = "black", linewidth = 0.15),
-            axis.ticks = element_line(colour = "black", linewidth = 0.15),
-            axis.ticks.length = unit(0.5, "mm"),
-            axis.text = element_text(size = 5L),
-            axis.ticks.x = element_blank(),
-            axis.title = element_text(size = 6L),
-            plot.title = element_text(size = 6L, hjust = 0L, margin = margin(b = 4L))
-        ))
 }
 
 track <- function(data, column, colour, title) {

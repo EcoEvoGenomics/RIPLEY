@@ -26,7 +26,8 @@ workflow RUN_DCMS {
         file("${moduleDir}/../library/plot_dcms_main.R", checkIfExists: true),
         tables,
         population_metadata,
-        chrom_labels
+        chrom_labels,
+        file("${moduleDir}/../library/plot_common.R", checkIfExists: true)
     )
 
     emit:
