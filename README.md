@@ -10,7 +10,7 @@ RIPLEY is a collection of reproducible analysis pipelines built for population g
 
 *In short: Nextflow 25.10.2, Apptainer, Conda, Internet access.*
 
-The only hard dependency is [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions, including the 25.04 series RIPLEY was originally built on, are not supported: workflow output definitions moved out of preview in 25.10 and the two syntaxes are mutually exclusive. You also need a container engine, like Apptainer or Podman, and for most modules you need Conda. All other software requirements are handled by RIPLEY, which means internet access is the final requirement. In principle most RIPLEY modules *can* run on a laptop, but they were all *designed* to run on a high-performance computing (HPC) cluster with Slurm. Also refer to: [site configuration](#site-configuration).
+The only hard dependency is [Nextflow](https://www.nextflow.io/) version 25.10 (tested with 25.10.2). Earlier versions, *including the 25.04 series RIPLEY originally built on*, are not supported. You also need a container engine, like Apptainer or Podman, and for most modules you need Conda. All other software requirements are handled by RIPLEY, which means internet access is the final requirement. In principle most RIPLEY modules *can* run on a laptop, but they were all *designed* to run on a high-performance computing (HPC) cluster running Linux. Also refer to: [site configuration](#site-configuration).
 
 ### Installing RIPLEY
 There is no installation other than cloning:
@@ -30,7 +30,7 @@ module load Nextflow/25.10.2
 ```
 
 ### The RIPLEY launcher
-To launch RIPLEY, you invoke the RIPLEY launcher. Every invocation requires exactly three ordered arguments:
+To launch RIPLEY, you invoke the RIPLEY launcher. A RIPLEY invocation requires exactly three ordered arguments:
 ```sh
 ./RIPLEY <module> <options.yaml> <site.config>
 ```
@@ -38,7 +38,7 @@ To launch RIPLEY, you invoke the RIPLEY launcher. Every invocation requires exac
 - `<options.yaml>` is a `.yaml` file with all mandatory [common](#options-common-to-every-module) and [module-specific](#modules) options, plus any optional ones (see [here](#options-file)).
 - `<site.config>` is a site configuration (see [here](#site-configuration)).
 
-All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Interrupted runs continue where they stopped, but runs can be long and it is wise to launch from a `screen` terminal.
+All three are mandatory and none has a default. Paths are resolved relative to the directory you launch from, so you may keep your options file and site configuration anywhere. Interrupted runs resume on relaunch. Runs can be long, so launch from a `screen` terminal.
 
 ### Options file
 The options file is a collection of key-value pairs in `.yaml` format:
