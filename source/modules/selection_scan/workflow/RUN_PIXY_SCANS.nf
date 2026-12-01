@@ -40,7 +40,9 @@ workflow RUN_PIXY_SCANS {
         }
 
     windows = BEDTOOLS_MAKEWINDOWS(genome_index, window_size, step_size).bed_base_zero
-    pixy_input = vcfs_indexed.combine(windows)
+    pixy_input = vcfs_indexed
+        .combine(windows)
+        .map { vcf, csi, bed -> tuple(vcf.simpleName, vcf, csi, bed) }
     pixy = PIXY_STATS(pixy_input, gatedBy(popmap, populations_verified).first(), requested_stats)
 
     // The stat is not carried by the output channel, so it is recovered from the filename
