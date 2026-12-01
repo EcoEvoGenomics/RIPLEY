@@ -1,6 +1,6 @@
 # RIPLEY: Reproducible Pipelines for Genomic Analyses
 
-*Note: This is a development branch and the current documentation is a draft.*
+*Note: This is an early release and the current documentation is a draft.*
 
 ## What is RIPLEY?
 RIPLEY is a collection of reproducible analysis pipelines built for population genomics. Following and extending ["Speciation & Population Genomics: a how-to-guide"](https://speciationgenomics.github.io/), RIPLEY aims to make common analyses both accessible and reproducible - all in a single terminal command. The companion repositories [XENO](https://github.com/EcoEvoGenomics/XENO) and [MORPH](https://github.com/EcoEvoGenomics/MORPH) are designed to expedite the process from raw reads to RIPLEY-ready input.
@@ -155,7 +155,7 @@ The top `candidate_top_percent` of windows by DCMS score are taken as **candidat
 
 ## Third-party software
 Thank you for using RIPLEY. We kindly encourage you to cite the third-party software relevant to your use:
-- *Work in progress*
+- *Work in progress: please see configuration files under each source/\*/nextflow.config*
 
 ______
 RIPLEY v. 0.0.2a | 2026 | Erik Sandertun Røed | https://github.com/EcoEvoGenomics/RIPLEY
