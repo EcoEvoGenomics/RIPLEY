@@ -152,3 +152,88 @@ process REHH_CALCULATE_XPEHH {
     )
     """
 }
+
+process REHH_FINE_IHS {
+
+    // Rebins the genome-wide marker scan inside one pair candidate region.
+
+    label "REHH"
+
+    input:
+    tuple val(pair), val(chrom), val(pop), path(csv), path(regions_bed)
+    val(window_size)
+    val(step_size)
+    path(recast_rscript)
+
+    output:
+    tuple val(pair), path("${pair}.${chrom}.${pop}.ihs.tsv")
+
+    script:
+    """
+    #!/usr/bin/env Rscript
+    print(getwd())
+    library("rehh")
+    source("${recast_rscript.toString()}")
+    options(scipen = 999)
+
+    ihs <- rehh::ihh2ihs(
+        scan = read.csv("${csv.toString()}"),
+        freqbin = 0
+    )
+
+    windows <- bin_rehh_output_in_regions(
+        scan = ihs\$ihs,
+        regions = read_candidate_regions("${regions_bed.toString()}", "${chrom}"),
+        window_size = ${window_size.toString()},
+        step_size = ${step_size.toString()}
+    )
+
+    write_dcms_formatted(
+        recast_rehh_bins_for_dcms(windows, "${pop}", NA_character_),
+        "${pair}.${chrom}.${pop}.ihs.tsv"
+    )
+    """
+}
+
+process REHH_FINE_XPEHH {
+
+    label "REHH"
+
+    input:
+    tuple val(pair), val(chrom), val(pop_a), val(pop_b), path(csv_a), path(csv_b), path(regions_bed)
+    val(window_size)
+    val(step_size)
+    path(recast_rscript)
+
+    output:
+    tuple val(pair), path("${pair}.${chrom}.xpehh.tsv")
+
+    script:
+    """
+    #!/usr/bin/env Rscript
+    print(getwd())
+    library("rehh")
+    source("${recast_rscript.toString()}")
+    options(scipen = 999)
+
+    xpehh <- rehh::ies2xpehh(
+        scan_pop1 = read.csv("${csv_a.toString()}"),
+        scan_pop2 = read.csv("${csv_b.toString()}"),
+        popname1 = "${pop_a}",
+        popname2 = "${pop_b}",
+        include_freq = TRUE
+    )
+
+    windows <- bin_rehh_output_in_regions(
+        scan = xpehh,
+        regions = read_candidate_regions("${regions_bed.toString()}", "${chrom}"),
+        window_size = ${window_size.toString()},
+        step_size = ${step_size.toString()}
+    )
+
+    write_dcms_formatted(
+        recast_rehh_bins_for_dcms(windows, "${pop_a}", "${pop_b}"),
+        "${pair}.${chrom}.xpehh.tsv"
+    )
+    """
+}

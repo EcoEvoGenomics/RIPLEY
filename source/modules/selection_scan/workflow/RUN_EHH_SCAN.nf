@@ -23,5 +23,8 @@ workflow RUN_EHH_SCAN {
     ihs = REHH_CALCULATE_IHS.out.csv
     xpehh = REHH_CALCULATE_XPEHH.out.csv
     dcms_formatted = REHH_CALCULATE_IHS.out.dcms.mix(REHH_CALCULATE_XPEHH.out.dcms)
+    // hh and hh_pairs marker scans are reused by the candidate rescan
+    hh = population_ehh
+    hh_pairs = pairwise_ehh
     
 }

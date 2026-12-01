@@ -124,6 +124,44 @@ bin_rehh_output <- function(scan, window_size, step_size, min_sites) {
     return(binned)
 }
 
+# Candidate rescans bin each region so no window bridges a gap between regions.
+# Here min_sites = 1L, because fine windows carry fewer sites than coarse windows.
+bin_rehh_output_in_regions <- function(scan, regions, window_size, step_size) {
+
+    binned <- lapply(seq_len(nrow(regions)), function(row_index) {
+
+        region <- regions[row_index, ]
+        in_region <- scan$CHR == region$CHR &
+            scan$POSITION > region$START &
+            scan$POSITION <= region$END
+
+        if (! any(in_region)) {
+            return(NULL)
+        }
+
+        return(bin_rehh_output(
+            scan = scan[in_region, , drop = FALSE],
+            window_size = window_size,
+            step_size = step_size,
+            min_sites = 1L
+        ))
+
+    })
+
+    return(do.call(rbind, binned))
+}
+
+# The candidate BED written by select_candidate_regions.R is half-open from 0
+read_candidate_regions <- function(path, chrom) {
+    regions <- read.delim(
+        path,
+        header = FALSE,
+        col.names = c("CHR", "START", "END"),
+        colClasses = c("character", "integer", "integer")
+    )
+    return(regions[regions$CHR == chrom, , drop = FALSE])
+}
+
 # rehh windows are half-open from 0, but shared DCMS layout is 1-based inclusive
 recast_rehh_bins_for_dcms <- function(windows, pop_a, pop_b) {
     formatted <- dcms_formatted(
