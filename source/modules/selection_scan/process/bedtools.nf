@@ -18,3 +18,23 @@ process BEDTOOLS_INTERSECT_WINDOWS {
         | sed 's/:0-/:1-/g' > ${vcf.simpleName}.windows.txt
     """
 }
+
+process BEDTOOLS_MAKEWINDOWS_IN_REGIONS {
+
+    // Lays a fine grid inside the candidate regions of one population pair
+
+    label "BEDTOOLS"
+
+    input:
+    tuple val(pair), path(regions_bed)
+    val(size)
+    val(step)
+
+    output:
+    tuple val(pair), path("${pair}.candidate_windows.bed")
+
+    script:
+    """
+    bedtools makewindows -b ${regions_bed} -w ${size} -s ${step} > ${pair}.candidate_windows.bed
+    """
+}
