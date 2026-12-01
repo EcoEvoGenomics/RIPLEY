@@ -34,15 +34,15 @@ workflow PARSE_METADATA {
     species_metadata = channel.fromPath(species_metadata_path, checkIfExists: true)
 
     samples_in_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     populations_in_metadata = population_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     species_in_metadata = species_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[0] }
 
     unique_samples_in_sample_metadata = samples_in_metadata
@@ -51,28 +51,28 @@ workflow PARSE_METADATA {
         .distinct()
     
     unique_populations_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[2] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     unique_species_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[1] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     unique_sexes_in_sample_metadata = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { i -> i[3] }
         .collect(sort: true)
         .flatten()
         .distinct()
 
     sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 4) {
                 error("Metadata file ${sample_metadata_path} must have exactly four columns: id, species, population, and sex.")
@@ -88,7 +88,7 @@ workflow PARSE_METADATA {
         }
 
     population_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 2) {
                 error("Metadata file ${population_metadata_path} must have exactly two columns: population and colour.")
@@ -101,7 +101,7 @@ workflow PARSE_METADATA {
         }
 
     species_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .subscribe { entry ->
             if (entry.size() != 2) {
                 error("Metadata file ${species_metadata_path} must have exactly two columns: species and colour.")
@@ -233,7 +233,7 @@ workflow PARSE_METADATA {
 
     // Populations maps [id, pop] for file matching in workflows
     sample_population_map = sample_metadata
-        .splitCsv()
+        .splitCsv(quote: '"')
         .map { entry -> tuple(entry[0], entry[2]) }
     focal_population_map = sample_population_map
         .combine(focal_populations.toList().toList())
